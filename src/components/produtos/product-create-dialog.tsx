@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WriteGate } from "@/components/auth/auth-context";
 
 export function ProductCreateDialog() {
   const router = useRouter();
@@ -21,14 +22,19 @@ export function ProductCreateDialog() {
 
   async function onSubmit(formData: FormData) {
     setPending(true);
-    await actionCreateProduct(formData);
-    setPending(false);
-    setOpen(false);
-    router.refresh();
+    try {
+      await actionCreateProduct(formData);
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao salvar");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <>
+    <WriteGate>
       <Button onClick={() => setOpen(true)}>
         <Plus />
         Novo produto
@@ -56,7 +62,7 @@ export function ProductCreateDialog() {
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </WriteGate>
   );
 }
 

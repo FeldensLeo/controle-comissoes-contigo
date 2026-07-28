@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { ProductCreateDialog } from "@/components/produtos/product-create-dialog";
+import { ProductRowActions } from "@/components/produtos/product-row-actions";
 import {
   Table,
   TableBody,
@@ -19,7 +20,7 @@ export default async function ProdutosPage() {
     <div>
       <PageHeader
         title="Produtos"
-        description="Catálogo com custos, preços e controle de estoque mínimo."
+        description="Catálogo com custos, preços, edição e exclusão."
         actions={<ProductCreateDialog />}
       />
       <div className="overflow-x-auto rounded-xl border">
@@ -33,6 +34,7 @@ export default async function ProdutosPage() {
               <TableHead>Venda</TableHead>
               <TableHead>Qtd</TableHead>
               <TableHead>Local</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -54,6 +56,9 @@ export default async function ProdutosPage() {
                   </div>
                 </TableCell>
                 <TableCell>{p.location ?? "—"}</TableCell>
+                <TableCell>
+                  <ProductRowActions product={p} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

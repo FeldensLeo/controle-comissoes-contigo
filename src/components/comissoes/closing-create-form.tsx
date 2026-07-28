@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { actionCreateClosing } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateInputBr } from "@/components/ui/date-input-br";
 import {
   Card,
   CardContent,
@@ -12,12 +14,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "sonner";
+import { WriteGate } from "@/components/auth/auth-context";
 
 export function ClosingCreateForm() {
   const router = useRouter();
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const [start, setStart] = useState(monthStart);
+  const [end, setEnd] = useState(today);
 
   async function onSubmit(formData: FormData) {
     try {
+      formData.set("period_start", start);
+      formData.set("period_end", end);
       await actionCreateClosing(formData);
       toast.success("Fechamento calculado e salvo");
       router.refresh();
@@ -26,10 +35,8 @@ export function ClosingCreateForm() {
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  const monthStart = `${today.slice(0, 8)}01`;
-
   return (
+    <WriteGate>
     <Card className="shadow-none">
       <CardHeader>
         <CardTitle className="text-base">Novo fechamento</CardTitle>
@@ -38,22 +45,20 @@ export function ClosingCreateForm() {
         <form action={onSubmit} className="flex flex-wrap items-end gap-3">
           <div className="space-y-2">
             <Label htmlFor="period_start">Início</Label>
-            <Input
+            <DateInputBr
               id="period_start"
-              name="period_start"
-              type="date"
+              value={start}
+              onChange={setStart}
               required
-              defaultValue={monthStart}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="period_end">Fim</Label>
-            <Input
+            <DateInputBr
               id="period_end"
-              name="period_end"
-              type="date"
+              value={end}
+              onChange={setEnd}
               required
-              defaultValue={today}
             />
           </div>
           <div className="space-y-2 min-w-[200px] flex-1">
@@ -64,5 +69,6 @@ export function ClosingCreateForm() {
         </form>
       </CardContent>
     </Card>
+    </WriteGate>
   );
 }

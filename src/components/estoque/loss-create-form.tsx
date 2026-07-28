@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "sonner";
+import { WriteGate } from "@/components/auth/auth-context";
 
 const TYPES: { value: InventoryMovementType; label: string }[] = [
   { value: "broken", label: "Quebrado" },
@@ -58,6 +59,7 @@ export function LossCreateForm({
   }
 
   return (
+    <WriteGate>
     <Card className="max-w-xl shadow-none">
       <CardHeader>
         <CardTitle className="text-base">Registrar perda ou ajuste</CardTitle>
@@ -120,5 +122,6 @@ export function LossCreateForm({
         </form>
       </CardContent>
     </Card>
+    </WriteGate>
   );
 }

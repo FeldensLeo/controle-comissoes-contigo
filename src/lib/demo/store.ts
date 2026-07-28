@@ -9,7 +9,11 @@ export async function getStore(): Promise<DemoStore> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
-    return JSON.parse(raw) as DemoStore;
+    const parsed = JSON.parse(raw) as DemoStore;
+    if (!Array.isArray(parsed.users)) {
+      parsed.users = [];
+    }
+    return parsed;
   } catch {
     const seed = createSeedStore();
     await saveStore(seed);

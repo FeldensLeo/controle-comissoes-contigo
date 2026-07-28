@@ -17,7 +17,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { APP_NAME, NAV_ITEMS } from "@/lib/constants";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { actionLogout } from "@/lib/actions/auth";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -64,12 +64,16 @@ export function AppSidebar({
   const router = useRouter();
 
   async function handleLogout() {
-    if (isSupabaseConfigured()) {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+    try {
+      await actionLogout();
+    } catch (err) {
+      if (err && typeof err === "object" && "digest" in err) {
+        const digest = String((err as { digest?: string }).digest || "");
+        if (digest.includes("NEXT_REDIRECT")) return;
+      }
+      router.push("/login");
+      router.refresh();
     }
-    router.push("/login");
-    router.refresh();
   }
 
   return (

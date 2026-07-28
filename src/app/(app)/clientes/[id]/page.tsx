@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { CustomerHistoryForm } from "@/components/clientes/customer-history-form";
+import { CustomerRowActions } from "@/components/clientes/customer-row-actions";
 import {
   Card,
   CardContent,
@@ -15,7 +16,12 @@ import {
   listCustomerHistory,
   listSales,
 } from "@/lib/data/repository";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  saleStatusLabel,
+} from "@/lib/format";
 
 export default async function ClienteDetailPage({
   params,
@@ -35,6 +41,7 @@ export default async function ClienteDetailPage({
       <PageHeader
         title={customer.name}
         description={customer.company_name ?? "Cliente"}
+        actions={<CustomerRowActions customer={customer} hideOpen />}
       />
 
       <Tabs defaultValue="dados">
@@ -49,6 +56,9 @@ export default async function ClienteDetailPage({
           <Card className="shadow-none">
             <CardHeader>
               <CardTitle className="text-base">Informações</CardTitle>
+              <CardDescription>
+                Use Editar na barra acima para alterar ou excluir este cliente.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
               <Info label="Telefone" value={customer.phone} />
@@ -108,7 +118,7 @@ export default async function ClienteDetailPage({
                     <div>
                       <p className="text-sm font-medium">{s.sale_number}</p>
                       <p className="text-xs text-muted-foreground">
-                        {formatDate(s.sale_date)} · {s.status}
+                        {formatDate(s.sale_date)} · {saleStatusLabel(s.status)}
                       </p>
                     </div>
                     <p className="font-medium">{formatCurrency(s.total)}</p>

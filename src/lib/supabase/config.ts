@@ -6,6 +6,7 @@ export function isSupabaseConfigured() {
     url &&
       key &&
       !url.includes("seu-projeto") &&
+      !key.includes("sua-anon-key") &&
       url.startsWith("http")
   );
 }

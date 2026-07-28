@@ -1,11 +1,8 @@
 import {
-  ArrowRightLeft,
   Calculator,
   CircleDollarSign,
   ClipboardList,
-  PackageMinus,
-  PiggyBank,
-  ShoppingBag,
+  FileSpreadsheet,
   Store,
   TrendingUp,
   Wallet,
@@ -28,83 +25,62 @@ const sections = [
     title: "Objetivo do sistema",
     icon: Store,
     content:
-      "O CONTIGO substitui a planilha diária por um ERP enxuto: estoque, compras, vendas, patrimônio, financeiro e comissões em um só lugar. O usuário cadastra fatos; o sistema calcula tudo.",
+      "Digitalizar a planilha de Controle de Comissões: lançar peças vendidas, controlar depósitos e calcular automaticamente Anderson, Marlon, Miguel e Ronaldo.",
   },
   {
     id: "fluxo",
-    title: "Fluxo do negócio",
-    icon: ArrowRightLeft,
+    title: "Fluxo do negócio (como na planilha)",
+    icon: FileSpreadsheet,
     content:
-      "Capital inicial vira compras → estoque. Vendas reduzem estoque e aumentam caixa. Perdas e ajustes corrigem quantidade e valor. O patrimônio acompanha automaticamente.",
+      "Cada linha é um lançamento: Data, Cliente, Código, Nome da peça, Quant. Pack, Quantidade, Custo, Venda e Depósitos. No fechamento, o sistema soma custo, vendas e comissões.",
   },
   {
-    id: "patrimonio",
-    title: "Patrimônio",
-    icon: PiggyBank,
-    content:
-      "Patrimônio = Caixa + Valor do estoque. Exemplo: R$ 150.000 em caixa e R$ 0 em estoque → patrimônio R$ 150.000. Após comprar mercadoria, o dinheiro migra para estoque; o patrimônio permanece.",
-  },
-  {
-    id: "estoque",
-    title: "Estoque",
+    id: "lancamento",
+    title: "Como lançar",
     icon: ClipboardList,
     content:
-      "Cada produto tem quantidade, custo médio e preço de venda. Compras entram; vendas e perdas saem. O valor do estoque usa o custo médio para refletir o capital imobilizado.",
+      "Em Lançamentos, informe a peça (código), quantidades, valor de custo, valor de venda e os depósitos (1 e 2). O total de custo, total de venda e lucro saem sozinhos.",
   },
   {
     id: "lucro",
-    title: "Lucro",
+    title: "Comissões (lucro bruto)",
     icon: TrendingUp,
     content:
-      "Lucro bruto da venda = total vendido − custo das mercadorias. Lucro líquido do fechamento desconta Anderson, Marlon e demais custos configurados.",
+      "Comissão da linha = Total de venda − Total de custo. No fechamento, a soma dessas comissões vira o lucro bruto do período.",
   },
   {
     id: "fechamento",
     title: "Fechamento",
     icon: Calculator,
     content:
-      "Soma vendas e compras do período, calcula lucro bruto, desconta o salário fixo do Anderson e aplica as comissões percentuais na ordem definida.",
+      "Igual à planilha: Total geral custo, Total de vendas, Comissões. Depois desconta Anderson, calcula Marlon (3%) e divide o restante Miguel 70% / Ronaldo 30%.",
   },
   {
     id: "comissao",
-    title: "Comissões",
+    title: "Ordem das comissões",
     icon: CircleDollarSign,
     content:
-      "Ordem: 1) Anderson (fixo) → 2) Marlon (ex.: 3% do restante) → 3) do que sobra, Miguel 70% e Ronaldo 30%. Percentuais e valor fixo são editáveis em Configurações.",
+      "1) Anderson (valor fixo) → 2) Marlon (% sobre o restante) → 3) do que sobra, Miguel e Ronaldo. Percentuais editáveis em Configurações.",
   },
   {
-    id: "compras",
-    title: "Registrar compras",
-    icon: ShoppingBag,
-    content:
-      "Informe fornecedor, data, itens, quantidades, preços e anexe a NF. Ao salvar, o estoque sobe, o valor em estoque sobe e o caixa cai no valor da compra.",
-  },
-  {
-    id: "vendas",
-    title: "Registrar vendas",
+    id: "depositos",
+    title: "Depósitos",
     icon: Wallet,
     content:
-      "Selecione cliente, produtos, quantidades, pagamento e status. Ao confirmar: estoque cai, caixa sobe, lucro bruto é calculado e o patrimônio se atualiza.",
-  },
-  {
-    id: "perdas",
-    title: "Registrar perdas",
-    icon: PackageMinus,
-    content:
-      "Quebrado, perdido, roubado, devolvido ou trocado. Cada movimentação ajusta quantidade, valor de estoque, patrimônio e impacto no lucro do período.",
+      "Depósito 1 e Depósito 2 acompanham o que o cliente já pagou. O status Pago/Pendente ajuda a ver o que ainda falta receber.",
   },
 ] as const;
 
 const closingExample = {
-  compra: 150000,
-  venda: 164600,
-  lucroBruto: 14600,
+  custo: 92887.94,
+  venda: 107500.31,
+  lucroBruto: 14612.37,
   anderson: 1200,
-  aposAnderson: 13400,
-  marlon: 402,
-  restante: 12998,
-  miguel: 9098.6,
-  ronaldo: 3899.4,
+  aposAnderson: 13412.37,
+  marlon: 402.37,
+  restante: 13010,
+  miguel: 9107,
+  ronaldo: 3903,
 };
 
 export default function ContextualizacaoPage() {
@@ -112,42 +88,46 @@ export default function ContextualizacaoPage() {
     <div className="mx-auto max-w-5xl">
       <PageHeader
         title="Contextualização"
-        description="Manual interno: como o negócio funciona e como o CONTIGO foi pensado."
+        description="Manual baseado na planilha original de controle de comissões."
       />
 
       <Card className="mb-8 overflow-hidden border-primary/20 shadow-none">
         <div className="bg-gradient-to-br from-primary to-[#8a0002] px-6 py-8 text-primary-foreground">
-          <Badge className="mb-3 border-white/20 bg-white/15 text-white hover:bg-white/20">
-            Documentação
+          <Badge className="mb-3 border-white/15 bg-white/15 text-white hover:bg-white/20">
+            Planilha → Sistema
           </Badge>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight md:text-3xl">
-            Do capital ao fechamento — sem calculadora
+            Mesma lógica da planilha, sem calculadora
           </h2>
           <p className="mt-3 max-w-2xl text-sm text-white/85 md:text-base">
-            Revenda de informática com controle completo: patrimônio, estoque,
-            vendas, perdas e divisão automática de comissões.
+            Lançamentos de peças Samsung, depósitos e fechamento automático de
+            comissões para Anderson, Marlon, Miguel e Ronaldo.
           </p>
         </div>
         <CardContent className="grid gap-4 p-6 sm:grid-cols-3">
           <div>
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Capital inicial
+              Exemplo de vendas
             </p>
             <p className="mt-1 text-xl font-semibold">
-              {formatCurrency(150000)}
+              {formatCurrency(closingExample.venda)}
             </p>
           </div>
           <div>
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Fórmula do patrimônio
+              Lucro bruto
             </p>
-            <p className="mt-1 text-xl font-semibold">Caixa + Estoque</p>
+            <p className="mt-1 text-xl font-semibold">
+              {formatCurrency(closingExample.lucroBruto)}
+            </p>
           </div>
           <div>
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Princípio
+              Após Marlon
             </p>
-            <p className="mt-1 text-xl font-semibold">Cálculo automático</p>
+            <p className="mt-1 text-xl font-semibold">
+              {formatCurrency(closingExample.restante)}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -172,35 +152,33 @@ export default function ContextualizacaoPage() {
 
       <Card className="mb-8 shadow-none">
         <CardHeader>
-          <CardTitle className="text-lg">Exemplo de fechamento</CardTitle>
+          <CardTitle className="text-lg">Exemplo real (FECHAMENTO 04/07/26)</CardTitle>
           <CardDescription>
-            Mesma lógica da planilha, aplicada automaticamente pelo sistema.
+            Números da planilha original importados para o sistema.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Metric label="Compra" value={formatCurrency(closingExample.compra)} />
-            <Metric label="Venda" value={formatCurrency(closingExample.venda)} />
+            <Metric label="Total geral custo" value={formatCurrency(closingExample.custo)} />
+            <Metric label="Total de vendas" value={formatCurrency(closingExample.venda)} />
             <Metric
-              label="Lucro bruto"
+              label="Comissões"
               value={formatCurrency(closingExample.lucroBruto)}
               highlight
             />
             <Metric
-              label="Anderson (fixo)"
+              label="Anderson"
               value={formatCurrency(closingExample.anderson)}
             />
           </div>
-
           <Separator />
-
           <ol className="space-y-3 text-sm">
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                 1
               </span>
               <p>
-                Após Anderson:{" "}
+                Valor a pagar de comissão:{" "}
                 <strong>{formatCurrency(closingExample.aposAnderson)}</strong>
               </p>
             </li>
@@ -209,8 +187,8 @@ export default function ContextualizacaoPage() {
                 2
               </span>
               <p>
-                Marlon 3%:{" "}
-                <strong>{formatCurrency(closingExample.marlon)}</strong> → resta{" "}
+                Marlon 3%: <strong>{formatCurrency(closingExample.marlon)}</strong>{" "}
+                → comissão a pagar{" "}
                 <strong>{formatCurrency(closingExample.restante)}</strong>
               </p>
             </li>
@@ -225,43 +203,6 @@ export default function ContextualizacaoPage() {
               </p>
             </li>
           </ol>
-        </CardContent>
-      </Card>
-
-      <Card className="shadow-none">
-        <CardHeader>
-          <CardTitle className="text-lg">Como interpretar o Dashboard</CardTitle>
-          <CardDescription>
-            Os cards principais resumem a saúde financeira do negócio.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="grid gap-3 text-sm md:grid-cols-2">
-            <DashItem
-              title="Patrimônio total"
-              text="Soma de caixa e estoque — capital da empresa no momento."
-            />
-            <DashItem
-              title="Dinheiro em caixa"
-              text="Saldo disponível após compras, vendas e despesas."
-            />
-            <DashItem
-              title="Valor em estoque"
-              text="Capital parado em mercadorias, pelo custo médio."
-            />
-            <DashItem
-              title="Lucro bruto / líquido"
-              text="Bruto antes das comissões; líquido após Anderson, Marlon e divisão."
-            />
-            <DashItem
-              title="Comissões"
-              text="Valores provisionados ou fechados no período selecionado."
-            />
-            <DashItem
-              title="Estoque baixo"
-              text="Produtos abaixo do mínimo cadastrado — atenção para reposição."
-            />
-          </ul>
         </CardContent>
       </Card>
     </div>
@@ -286,14 +227,5 @@ function Metric({
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-semibold tracking-tight">{value}</p>
     </div>
-  );
-}
-
-function DashItem({ title, text }: { title: string; text: string }) {
-  return (
-    <li className="rounded-lg border bg-muted/20 px-3 py-3">
-      <p className="font-medium text-foreground">{title}</p>
-      <p className="mt-1 text-muted-foreground">{text}</p>
-    </li>
   );
 }

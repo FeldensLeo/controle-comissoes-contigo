@@ -16,7 +16,7 @@ export const NAV_ITEMS = [
   { title: "Produtos", href: "/produtos", icon: "Package" },
   { title: "Compras", href: "/compras", icon: "Truck" },
   { title: "Estoque", href: "/estoque", icon: "Warehouse" },
-  { title: "Vendas", href: "/vendas", icon: "ShoppingCart" },
+  { title: "Lançamentos", href: "/vendas", icon: "ShoppingCart" },
   { title: "Financeiro", href: "/financeiro", icon: "Wallet" },
   { title: "Comissões", href: "/comissoes", icon: "Percent" },
   { title: "Relatórios", href: "/relatorios", icon: "FileBarChart" },

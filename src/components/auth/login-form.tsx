@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { actionLogin } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,41 +17,26 @@ import {
 } from "@/components/ui/card";
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  async function onSubmit(formData: FormData) {
     setError(null);
-
-    if (!isSupabaseConfigured()) {
-      setError(
-        "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no arquivo .env.local"
-      );
-      return;
-    }
-
     setLoading(true);
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    setLoading(false);
-
-    if (signInError) {
-      setError("E-mail ou senha inválidos.");
-      return;
+    formData.set("redirectTo", redirectTo);
+    try {
+      await actionLogin(formData);
+    } catch (err) {
+      setLoading(false);
+      // redirect() throws NEXT_REDIRECT — ignore
+      if (err && typeof err === "object" && "digest" in err) {
+        const digest = String((err as { digest?: string }).digest || "");
+        if (digest.includes("NEXT_REDIRECT")) return;
+      }
+      setError(err instanceof Error ? err.message : "Falha ao entrar");
     }
-
-    router.push(redirectTo);
-    router.refresh();
   }
 
   return (
@@ -62,21 +48,20 @@ export function LoginForm() {
         <div>
           <CardTitle className="text-2xl tracking-tight">CONTIGO</CardTitle>
           <CardDescription className="mt-1">
-            Controle de Comissões — acesse sua conta
+            Entre com sua conta para continuar
           </CardDescription>
         </div>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="space-y-4">
+      <CardContent className="space-y-4">
+        <form action={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
               id="email"
+              name="email"
               type="email"
               autoComplete="email"
               placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
@@ -84,11 +69,10 @@ export function LoginForm() {
             <Label htmlFor="password">Senha</Label>
             <Input
               id="password"
+              name="password"
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               required
             />
           </div>
@@ -110,6 +94,13 @@ export function LoginForm() {
             )}
           </Button>
         </form>
+
+        <p className="text-center text-sm text-muted-foreground">
+          Não tem conta?{" "}
+          <Link href="/cadastro" className="font-medium text-primary underline">
+            Criar cadastro
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );

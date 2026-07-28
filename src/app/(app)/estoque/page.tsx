@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { LossCreateForm } from "@/components/estoque/loss-create-form";
+import { ProductRowActions } from "@/components/produtos/product-row-actions";
 import {
   Table,
   TableBody,
@@ -90,6 +91,7 @@ export default async function EstoquePage() {
                   <TableHead>Custo médio</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -112,6 +114,9 @@ export default async function EstoquePage() {
                       ) : (
                         <Badge variant="secondary">OK</Badge>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <ProductRowActions product={p} />
                     </TableCell>
                   </TableRow>
                 ))}

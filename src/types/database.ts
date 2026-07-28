@@ -207,6 +207,7 @@ export interface Sale {
   created_by: string | null;
   sale_number: string | null;
   sale_date: string;
+  date_label: string | null;
   status: SaleStatus;
   payment_method: PaymentMethod | null;
   subtotal: number;
@@ -214,6 +215,11 @@ export interface Sale {
   total: number;
   cost_total: number;
   gross_profit: number;
+  deposit_1: number;
+  deposit_2: number;
+  total_deposited: number;
+  credit_debit: number;
+  aporte: number;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -224,6 +230,7 @@ export interface SaleItem {
   company_id: string;
   sale_id: string;
   product_id: string;
+  pack_quantity: number;
   quantity: number;
   unit_price: number;
   unit_cost: number;

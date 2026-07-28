@@ -1,7 +1,8 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import * as repo from "@/lib/data/repository";
+import { requireCanWrite, requireAdmin } from "@/lib/auth/permissions";
 import type {
   CustomerHistoryType,
   ExpenseCategory,
@@ -32,6 +33,7 @@ export async function actionGetCustomer(id: string) {
 }
 
 export async function actionCreateCustomer(formData: FormData) {
+  await requireCanWrite();
   await repo.createCustomer({
     name: String(formData.get("name") || "").trim(),
     phone: String(formData.get("phone") || "") || null,
@@ -45,6 +47,7 @@ export async function actionCreateCustomer(formData: FormData) {
 }
 
 export async function actionUpdateCustomer(id: string, formData: FormData) {
+  await requireCanWrite();
   await repo.updateCustomer(id, {
     name: String(formData.get("name") || "").trim(),
     phone: String(formData.get("phone") || "") || null,
@@ -57,7 +60,14 @@ export async function actionUpdateCustomer(id: string, formData: FormData) {
   revalidateAll();
 }
 
+export async function actionDeleteCustomer(id: string) {
+  await requireCanWrite();
+  await repo.deleteCustomer(id);
+  revalidateAll();
+}
+
 export async function actionAddHistory(formData: FormData) {
+  await requireCanWrite();
   await repo.addCustomerHistory({
     customer_id: String(formData.get("customer_id")),
     type: String(formData.get("type")) as CustomerHistoryType,
@@ -72,6 +82,7 @@ export async function actionListProducts() {
 }
 
 export async function actionCreateProduct(formData: FormData) {
+  await requireCanWrite();
   await repo.createProduct({
     supplier_id: String(formData.get("supplier_id") || "") || null,
     code: String(formData.get("code") || "").trim(),
@@ -89,6 +100,7 @@ export async function actionCreateProduct(formData: FormData) {
 }
 
 export async function actionUpdateProduct(id: string, formData: FormData) {
+  await requireCanWrite();
   await repo.updateProduct(id, {
     code: String(formData.get("code") || "").trim(),
     name: String(formData.get("name") || "").trim(),
@@ -104,8 +116,48 @@ export async function actionUpdateProduct(id: string, formData: FormData) {
   revalidateAll();
 }
 
+export async function actionDeleteProduct(id: string) {
+  await requireCanWrite();
+  await repo.deleteProduct(id);
+  revalidateAll();
+}
+
 export async function actionListSuppliers() {
   return repo.listSuppliers();
+}
+
+export async function actionCreateSupplier(formData: FormData) {
+  await requireCanWrite();
+  await repo.createSupplier({
+    name: String(formData.get("name") || "").trim(),
+    document: String(formData.get("document") || "") || null,
+    email: String(formData.get("email") || "") || null,
+    phone: String(formData.get("phone") || "") || null,
+    whatsapp: String(formData.get("whatsapp") || "") || null,
+    address: String(formData.get("address") || "") || null,
+    notes: String(formData.get("notes") || "") || null,
+  });
+  revalidateAll();
+}
+
+export async function actionUpdateSupplier(id: string, formData: FormData) {
+  await requireCanWrite();
+  await repo.updateSupplier(id, {
+    name: String(formData.get("name") || "").trim(),
+    document: String(formData.get("document") || "") || null,
+    email: String(formData.get("email") || "") || null,
+    phone: String(formData.get("phone") || "") || null,
+    whatsapp: String(formData.get("whatsapp") || "") || null,
+    address: String(formData.get("address") || "") || null,
+    notes: String(formData.get("notes") || "") || null,
+  });
+  revalidateAll();
+}
+
+export async function actionDeleteSupplier(id: string) {
+  await requireCanWrite();
+  await repo.deleteSupplier(id);
+  revalidateAll();
 }
 
 export async function actionListPurchases() {
@@ -120,6 +172,7 @@ export async function actionCreatePurchase(payload: {
   notes?: string | null;
   items: { product_id: string; quantity: number; unit_cost: number }[];
 }) {
+  await requireCanWrite();
   const purchase = await repo.createPurchase(payload);
   revalidateAll();
   return purchase;
@@ -132,15 +185,48 @@ export async function actionListSales() {
 export async function actionCreateSale(payload: {
   customer_id: string | null;
   sale_date: string;
+  date_label?: string | null;
   payment_method?: PaymentMethod | null;
   status?: SaleStatus;
   discount?: number;
   notes?: string | null;
-  items: { product_id: string; quantity: number; unit_price: number }[];
+  deposit_1?: number;
+  deposit_2?: number;
+  items: {
+    product_id: string;
+    quantity: number;
+    unit_price: number;
+    unit_cost?: number;
+    pack_quantity?: number;
+  }[];
 }) {
+  await requireCanWrite();
   const sale = await repo.createSale(payload);
   revalidateAll();
   return sale;
+}
+
+export async function actionUpdateSaleStatus(
+  id: string,
+  status: "paid" | "confirmed"
+) {
+  await requireCanWrite();
+  await repo.updateSaleStatus(id, status);
+  revalidateAll();
+}
+
+export async function actionUpdateCompany(formData: FormData) {
+  await requireCanWrite();
+  await repo.updateCompany({
+    name: String(formData.get("name") || "").trim(),
+    trade_name: String(formData.get("trade_name") || "") || null,
+    document: String(formData.get("document") || "") || null,
+    email: String(formData.get("email") || "") || null,
+    phone: String(formData.get("phone") || "") || null,
+    address: String(formData.get("address") || "") || null,
+    initial_capital: Number(formData.get("initial_capital") || 0),
+  });
+  revalidateAll();
 }
 
 export async function actionListMovements() {
@@ -153,6 +239,7 @@ export async function actionCreateLoss(payload: {
   quantity: number;
   notes?: string | null;
 }) {
+  await requireCanWrite();
   const movement = await repo.createLossMovement(payload);
   revalidateAll();
   return movement;
@@ -163,6 +250,7 @@ export async function actionListExpenses() {
 }
 
 export async function actionCreateExpense(formData: FormData) {
+  await requireCanWrite();
   await repo.createExpense({
     category: String(formData.get("category")) as ExpenseCategory,
     description: String(formData.get("description") || ""),
@@ -183,6 +271,7 @@ export async function actionGetSettings() {
 }
 
 export async function actionUpdateSettings(formData: FormData) {
+  await requireCanWrite();
   await repo.updateSettings({
     anderson_fixed: Number(formData.get("anderson_fixed") || 0),
     marlon_percent: Number(formData.get("marlon_percent") || 0),
@@ -197,6 +286,7 @@ export async function actionListClosings() {
 }
 
 export async function actionCreateClosing(formData: FormData) {
+  await requireCanWrite();
   const closing = await repo.createClosing({
     period_start: String(formData.get("period_start")),
     period_end: String(formData.get("period_end")),
@@ -221,6 +311,7 @@ export async function actionGetFinancial() {
 }
 
 export async function actionResetDemo() {
+  await requireAdmin();
   await repo.resetDemoData();
   revalidateAll();
 }

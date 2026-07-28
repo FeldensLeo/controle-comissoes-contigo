@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { WriteGate } from "@/components/auth/auth-context";
 
 export function CustomerHistoryForm({ customerId }: { customerId: string }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export function CustomerHistoryForm({ customerId }: { customerId: string }) {
   }
 
   return (
+    <WriteGate>
     <Card className="shadow-none">
       <CardHeader>
         <CardTitle className="text-base">Registrar interação</CardTitle>
@@ -58,5 +60,6 @@ export function CustomerHistoryForm({ customerId }: { customerId: string }) {
         </form>
       </CardContent>
     </Card>
+    </WriteGate>
   );
 }

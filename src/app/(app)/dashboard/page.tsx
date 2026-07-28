@@ -57,7 +57,7 @@ export default async function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        description="Visão geral do patrimônio, caixa, estoque e desempenho."
+        description="Visão geral alinhada à planilha: custo, vendas e comissões."
         actions={
           <Link
             href="/contextualizacao"

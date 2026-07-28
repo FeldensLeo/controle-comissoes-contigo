@@ -15,21 +15,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getSettings, listClosings, getDashboardMetrics } from "@/lib/data/repository";
+import {
+  getSettings,
+  listClosings,
+  listSales,
+} from "@/lib/data/repository";
 import { calculateClosing } from "@/lib/business/commissions";
 import { formatCurrency, formatDate } from "@/lib/format";
 
 export default async function ComissoesPage() {
-  const [settings, closings, metrics] = await Promise.all([
+  const [settings, closings, sales] = await Promise.all([
     getSettings(),
     listClosings(),
-    getDashboardMetrics(),
+    listSales(),
   ]);
 
+  const totalCusto = sales.reduce((s, x) => s + x.cost_total, 0);
+  const totalVendas = sales.reduce((s, x) => s + x.total, 0);
+  const grossProfit = sales.reduce((s, x) => s + x.gross_profit, 0);
+
   const preview = calculateClosing({
-    totalPurchases: 0,
-    totalSales: metrics.totalSold,
-    grossProfit: metrics.grossProfit,
+    totalPurchases: totalCusto,
+    totalSales: totalVendas,
+    grossProfit,
     andersonFixed: settings.anderson_fixed,
     marlonPercent: settings.marlon_percent,
     miguelPercent: settings.miguel_percent,
@@ -39,48 +47,57 @@ export default async function ComissoesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Comissões"
-        description="Fechamentos automáticos: Anderson → Marlon → Miguel / Ronaldo."
+        title="Comissões / Fechamento"
+        description="Mesma lógica da planilha: Anderson → Marlon → Miguel / Ronaldo."
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <ConfigCard
-          title="Anderson"
-          value={formatCurrency(settings.anderson_fixed)}
-          hint="Valor fixo por fechamento"
-        />
-        <ConfigCard
-          title="Marlon"
-          value={`${settings.marlon_percent}%`}
-          hint="Sobre o valor após Anderson"
-        />
-        <ConfigCard
-          title="Miguel"
-          value={`${settings.miguel_percent}%`}
-          hint="Do restante após Marlon"
-        />
-        <ConfigCard
-          title="Ronaldo"
-          value={`${settings.ronaldo_percent}%`}
-          hint="Do restante após Marlon"
-        />
-      </div>
-
-      <Card className="shadow-none">
-        <CardHeader>
-          <CardTitle className="text-base">Simulação com lucro acumulado</CardTitle>
+      <Card className="overflow-hidden border-primary/20 shadow-none">
+        <CardHeader className="bg-accent/40">
+          <CardTitle className="text-base">Resumo geral (estilo planilha)</CardTitle>
           <CardDescription>
-            Lucro bruto atual: {formatCurrency(metrics.grossProfit)}
+            Totais acumulados dos lançamentos · Anderson R${" "}
+            {settings.anderson_fixed} · Marlon {settings.marlon_percent}% ·
+            Miguel {settings.miguel_percent}% · Ronaldo {settings.ronaldo_percent}%
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-          <Sim label="Anderson" value={formatCurrency(preview.andersonAmount)} />
-          <Sim label="Após Anderson" value={formatCurrency(preview.afterAnderson)} />
-          <Sim label="Marlon" value={formatCurrency(preview.marlonAmount)} />
-          <Sim label="Após Marlon" value={formatCurrency(preview.afterMarlon)} />
-          <Sim label="Miguel" value={formatCurrency(preview.miguelAmount)} />
-          <Sim label="Ronaldo" value={formatCurrency(preview.ronaldoAmount)} />
-          <Sim label="Líquido distribuído" value={formatCurrency(preview.netProfit)} />
+        <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <SheetCell
+            label="Total geral custo"
+            value={formatCurrency(preview.totalPurchases)}
+          />
+          <SheetCell
+            label="Anderson"
+            value={formatCurrency(preview.andersonAmount)}
+          />
+          <SheetCell
+            label="Total de vendas"
+            value={formatCurrency(preview.totalSales)}
+          />
+          <SheetCell
+            label="Comissões"
+            value={formatCurrency(preview.grossProfit)}
+            highlight
+          />
+          <SheetCell
+            label="Valor a pagar de comissão"
+            value={formatCurrency(preview.afterAnderson)}
+          />
+          <SheetCell
+            label="Marlon"
+            value={formatCurrency(preview.marlonAmount)}
+          />
+          <SheetCell
+            label="Comissão a pagar"
+            value={formatCurrency(preview.afterMarlon)}
+          />
+          <SheetCell
+            label="Miguel"
+            value={formatCurrency(preview.miguelAmount)}
+          />
+          <SheetCell
+            label="Ronaldo"
+            value={formatCurrency(preview.ronaldoAmount)}
+          />
         </CardContent>
       </Card>
 
@@ -90,34 +107,40 @@ export default async function ComissoesPage() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Fechamento</TableHead>
               <TableHead>Período</TableHead>
-              <TableHead>Lucro bruto</TableHead>
+              <TableHead>Total custo</TableHead>
+              <TableHead>Total vendas</TableHead>
+              <TableHead>Comissões</TableHead>
               <TableHead>Anderson</TableHead>
               <TableHead>Marlon</TableHead>
               <TableHead>Miguel</TableHead>
               <TableHead>Ronaldo</TableHead>
-              <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {closings.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-muted-foreground">
+                <TableCell colSpan={9} className="text-muted-foreground">
                   Nenhum fechamento ainda
                 </TableCell>
               </TableRow>
             ) : (
               closings.map((c) => (
                 <TableRow key={c.id}>
+                  <TableCell className="font-medium">
+                    {c.notes || `FECHAMENTO ${formatDate(c.period_end)}`}
+                  </TableCell>
                   <TableCell>
                     {formatDate(c.period_start)} — {formatDate(c.period_end)}
                   </TableCell>
+                  <TableCell>{formatCurrency(c.total_purchases)}</TableCell>
+                  <TableCell>{formatCurrency(c.total_sales)}</TableCell>
                   <TableCell>{formatCurrency(c.gross_profit)}</TableCell>
                   <TableCell>{formatCurrency(c.anderson_amount)}</TableCell>
                   <TableCell>{formatCurrency(c.marlon_amount)}</TableCell>
                   <TableCell>{formatCurrency(c.miguel_amount)}</TableCell>
                   <TableCell>{formatCurrency(c.ronaldo_amount)}</TableCell>
-                  <TableCell>{c.status}</TableCell>
                 </TableRow>
               ))
             )}
@@ -128,33 +151,25 @@ export default async function ComissoesPage() {
   );
 }
 
-function ConfigCard({
-  title,
+function SheetCell({
+  label,
   value,
-  hint,
+  highlight = false,
 }: {
-  title: string;
+  label: string;
   value: string;
-  hint: string;
+  highlight?: boolean;
 }) {
   return (
-    <Card className="shadow-none">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm text-muted-foreground">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-2xl font-semibold">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Sim({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border bg-muted/20 px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-semibold">{value}</p>
+    <div
+      className={`rounded-lg border px-3 py-3 ${
+        highlight ? "border-primary/30 bg-accent/50" : "bg-background"
+      }`}
+    >
+      <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-semibold tracking-tight">{value}</p>
     </div>
   );
 }

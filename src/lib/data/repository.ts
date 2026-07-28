@@ -7,6 +7,7 @@ import {
 import { getStore, saveStore, resetStore } from "@/lib/demo/store";
 import type {
   CommissionClosing,
+  Company,
   Customer,
   CustomerHistory,
   CustomerHistoryType,
@@ -287,6 +288,65 @@ export async function createSupplier(
   return supplier;
 }
 
+export async function updateSupplier(
+  id: string,
+  patch: Partial<
+    Omit<Supplier, "id" | "company_id" | "created_at" | "updated_at">
+  >
+) {
+  const store = await getStore();
+  const idx = store.suppliers.findIndex((s) => s.id === id);
+  if (idx < 0) throw new Error("Fornecedor não encontrado");
+  store.suppliers[idx] = {
+    ...store.suppliers[idx],
+    ...patch,
+    updated_at: nowIso(),
+  };
+  await saveStore(store);
+  return store.suppliers[idx];
+}
+
+export async function deleteSupplier(id: string) {
+  return updateSupplier(id, { is_active: false });
+}
+
+export async function updateCompany(
+  patch: Partial<
+    Pick<
+      Company,
+      | "name"
+      | "trade_name"
+      | "document"
+      | "email"
+      | "phone"
+      | "address"
+      | "initial_capital"
+    >
+  >
+) {
+  const store = await getStore();
+  store.company = {
+    ...store.company,
+    ...patch,
+    updated_at: nowIso(),
+  };
+  await saveStore(store);
+  return store.company;
+}
+
+export async function updateSaleStatus(id: string, status: SaleStatus) {
+  const store = await getStore();
+  const idx = store.sales.findIndex((s) => s.id === id);
+  if (idx < 0) throw new Error("Venda não encontrada");
+  store.sales[idx] = {
+    ...store.sales[idx],
+    status,
+    updated_at: nowIso(),
+  };
+  await saveStore(store);
+  return store.sales[idx];
+}
+
 // —— Products ————————————————————————————————————————————
 
 export async function listProducts() {
@@ -469,11 +529,20 @@ export async function getSale(id: string) {
 export async function createSale(input: {
   customer_id: string | null;
   sale_date: string;
+  date_label?: string | null;
   payment_method?: PaymentMethod | null;
   status?: SaleStatus;
   discount?: number;
   notes?: string | null;
-  items: { product_id: string; quantity: number; unit_price: number }[];
+  deposit_1?: number;
+  deposit_2?: number;
+  items: {
+    product_id: string;
+    quantity: number;
+    unit_price: number;
+    unit_cost?: number;
+    pack_quantity?: number;
+  }[];
 }) {
   if (!input.items.length) throw new Error("Informe ao menos um item");
   const store = await getStore();
@@ -484,6 +553,7 @@ export async function createSale(input: {
   let costTotal = 0;
   const resolved: {
     product_id: string;
+    pack_quantity: number;
     quantity: number;
     unit_price: number;
     unit_cost: number;
@@ -493,19 +563,21 @@ export async function createSale(input: {
 
   for (const item of input.items) {
     const product = store.products.find((p) => p.id === item.product_id);
-    if (!product) throw new Error("Produto não encontrado");
+    if (!product) throw new Error("Produto/peça não encontrado");
     if (product.quantity < item.quantity) {
       throw new Error(`Estoque insuficiente: ${product.name}`);
     }
+    const unitCost = item.unit_cost ?? product.average_cost;
     const total_price = item.quantity * item.unit_price;
-    const total_cost = item.quantity * product.average_cost;
+    const total_cost = item.quantity * unitCost;
     subtotal += total_price;
     costTotal += total_cost;
     resolved.push({
       product_id: item.product_id,
+      pack_quantity: item.pack_quantity ?? 0,
       quantity: item.quantity,
       unit_price: item.unit_price,
-      unit_cost: product.average_cost,
+      unit_cost: unitCost,
       total_price,
       total_cost,
     });
@@ -513,6 +585,9 @@ export async function createSale(input: {
 
   const total = Math.round((subtotal - discount) * 100) / 100;
   const grossProfit = Math.round((total - costTotal) * 100) / 100;
+  const deposit1 = input.deposit_1 ?? total;
+  const deposit2 = input.deposit_2 ?? 0;
+  const totalDeposited = Math.round((deposit1 + deposit2) * 100) / 100;
   const saleNumber = `VD-${new Date().getFullYear()}-${String(store.sales.length + 1).padStart(3, "0")}`;
 
   const sale: Sale = {
@@ -522,13 +597,21 @@ export async function createSale(input: {
     created_by: null,
     sale_number: saleNumber,
     sale_date: input.sale_date,
-    status: input.status ?? "confirmed",
+    date_label: input.date_label ?? null,
+    status:
+      input.status ??
+      (totalDeposited + 0.01 >= total ? "paid" : "confirmed"),
     payment_method: input.payment_method ?? "pix",
     subtotal,
     discount,
     total,
     cost_total: costTotal,
     gross_profit: grossProfit,
+    deposit_1: deposit1,
+    deposit_2: deposit2,
+    total_deposited: totalDeposited,
+    credit_debit: 0,
+    aporte: costTotal,
     notes: input.notes ?? null,
     created_at: nowIso(),
     updated_at: nowIso(),
@@ -565,21 +648,40 @@ export async function createSale(input: {
     });
   }
 
+  // Caixa sobe pelo valor depositado (como na planilha)
   store.company.cash_balance =
-    Math.round((store.company.cash_balance + total) * 100) / 100;
-  store.payments.push({
-    id: crypto.randomUUID(),
-    company_id: store.company.id,
-    sale_id: saleId,
-    expense_id: null,
-    created_by: null,
-    direction: "in",
-    method: input.payment_method ?? "pix",
-    amount: total,
-    payment_date: input.sale_date,
-    notes: saleNumber,
-    created_at: nowIso(),
-  });
+    Math.round((store.company.cash_balance + totalDeposited) * 100) / 100;
+
+  if (deposit1 > 0) {
+    store.payments.push({
+      id: crypto.randomUUID(),
+      company_id: store.company.id,
+      sale_id: saleId,
+      expense_id: null,
+      created_by: null,
+      direction: "in",
+      method: input.payment_method ?? "pix",
+      amount: deposit1,
+      payment_date: input.sale_date,
+      notes: "Depósito 1",
+      created_at: nowIso(),
+    });
+  }
+  if (deposit2 > 0) {
+    store.payments.push({
+      id: crypto.randomUUID(),
+      company_id: store.company.id,
+      sale_id: saleId,
+      expense_id: null,
+      created_by: null,
+      direction: "in",
+      method: input.payment_method ?? "pix",
+      amount: deposit2,
+      payment_date: input.sale_date,
+      notes: "Depósito 2",
+      created_at: nowIso(),
+    });
+  }
 
   recomputeStock(store);
   await saveStore(store);
@@ -742,14 +844,10 @@ export async function createClosing(input: {
       s.sale_date >= input.period_start &&
       s.sale_date <= input.period_end
   );
-  const purchases = store.purchases.filter(
-    (p) =>
-      p.purchase_date >= input.period_start &&
-      p.purchase_date <= input.period_end
-  );
 
   const totalSales = sales.reduce((s, x) => s + x.total, 0);
-  const totalPurchases = purchases.reduce((s, x) => s + x.total, 0);
+  // Na planilha, "TOTAL GERAL CUSTO" = soma do custo das peças vendidas
+  const totalPurchases = sales.reduce((s, x) => s + x.cost_total, 0);
   const grossProfit = sales.reduce((s, x) => s + x.gross_profit, 0);
   const settings = store.settings;
 
